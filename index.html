@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дневник</title>
+<meta name="claude:search" content="Чёрно-белый электронный школьный дневник: выбор школы или портала (например, authedu.mosreg), вход через Госуслуги (демо), расписание уроков по дням и домашние задания с отметками. Минималистичный монохромный дизайн с плавными анимациями переходов.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--fg:#000;--mut:#777;--line:#000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#fff;--mut:#999;--line:#fff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#fff;--mut:#999;--line:#fff;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Helvetica Neue",Arial,sans-serif;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:20px 16px 90px;overflow-x:hidden}
+h1{font-size:34px;letter-spacing:-1px;margin:8px 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.scr{animation:up .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-50px)}to{opacity:1;transform:none}}
+.inR{animation:inR .35s ease}.inL{animation:inL .35s ease}
+input,select{width:100%;padding:14px;border:2px solid var(--line);background:none;color:var(--fg);font-size:16px;border-radius:16px;margin-bottom:12px}
+.school{display:block;width:100%;text-align:left;padding:14px;border-radius:18px;border:2px solid var(--line);background:none;color:var(--fg);margin-bottom:8px;font:inherit;cursor:pointer;transition:.2s}
+.school:hover,.school.sel{background:var(--fg);color:var(--bg)}
+.school small{display:block;opacity:.65;font-size:13px}
+.btn{width:100%;padding:16px;border-radius:18px;border:2px solid var(--line);background:var(--fg);color:var(--bg);font:inherit;font-weight:700;cursor:pointer;margin-top:8px;transition:.2s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:none;color:var(--fg)}
+.x{border:0;background:none;color:var(--fg);font-size:26px;cursor:pointer;padding:0 6px}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+.days{display:flex;gap:6px;margin-bottom:18px}
+.d{flex:1;padding:10px 0;text-align:center;border-radius:16px;border:2px solid var(--line);background:none;color:var(--fg);font:inherit;cursor:pointer;transition:.25s}
+.d b{display:block;font-size:18px}.d span{font-size:12px;opacity:.7}
+.d.on{background:var(--fg);color:var(--bg)}
+.row{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);animation:up .4s both}
+.n{font-size:26px;font-weight:800;width:30px}
+.t{flex:1}.t b{display:block}.t small{color:var(--mut)}
+.tm{font-size:13px;color:var(--mut);text-align:right}
+.hw{display:flex;gap:12px;padding:14px;border-radius:20px;border:2px solid var(--line);margin-bottom:10px;cursor:pointer;animation:up .4s both;transition:.25s}
+.hw .box{width:24px;height:24px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-weight:900;transition:.2s}
+.hw.done{opacity:.4}.hw.done .box{background:var(--fg);color:var(--bg)}
+.hw.done .tx{text-decoration:line-through}
+.hw small{color:var(--mut);display:block}
+nav{position:fixed;left:12px;right:12px;bottom:12px;max-width:496px;margin:0 auto;display:flex;background:var(--bg);border:2px solid var(--line);border-radius:24px;overflow:hidden}
+nav button{flex:1;padding:16px 0;border:0;background:none;color:var(--fg);font:inherit;font-weight:700;cursor:pointer;transition:.25s}
+nav button.on{background:var(--fg);color:var(--bg)}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.top button{background:none;border:0;color:var(--fg);text-decoration:underline;font:inherit;cursor:pointer}
+.load{text-align:center;padding:80px 0}
+.sp{border-radius:50%;width:46px;height:46px;border:4px solid var(--fg);border-top-color:transparent;border-radius:50%;margin:0 auto 18px;animation:r 0.8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.empty{padding:40px 0;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const SCHOOLS=[
+{n:"Школа в Московской области",p:"authedu.mosreg.ru",a:"Госуслуги (ЕСИА)"},
+{n:"Школа в Москве",p:"school.mos.ru",a:"mos.ru / Госуслуги"},
+{n:"Санкт-Петербург",p:"dnevnik.spb.ru",a:"Госуслуги (ЕСИА)"},
+{n:"Республика Татарстан",p:"edu.tatar.ru",a:"Госуслуги (ЕСИА)"},
+{n:"Краснодарский край",p:"school.kubannet.ru",a:"Госуслуги (ЕСИА)"},
+{n:"Свердловская область",p:"dnevnik.egov66.ru",a:"Госуслуги (ЕСИА)"},
+{n:"Новосибирская область",p:"dnevnik.edu54.ru",a:"Госуслуги (ЕСИА)"},
+{n:"Дневник.ру",p:"dnevnik.ru",a:"Логин / Госуслуги"},
+{n:"ЭлЖур",p:"eljur.ru",a:"Логин и пароль"},
+{n:"Сетевой Город",p:"netschool",a:"Логин и пароль"}
+];
+const DAYS=["Пн","Вт","Ср","Чт","Пт"];
+const TIMES=["08:30","09:25","10:20","11:25","12:20","13:15"];
+const SCH=[
+[["Алгебра","214"],["Русский язык","108"],["Физика","305"],["История","112"],["Английский","201"]],
+[["Литература","108"],["Геометрия","214"],["Биология","310"],["Информатика","401"],["Физкультура","Зал"]],
+[["Химия","306"],["Алгебра","214"],["Английский","201"],["География","115"],["Русский язык","108"],["ОБЖ","112"]],
+[["Физика","305"],["История","112"],["Литература","108"],["Геометрия","214"],["Музыка","220"]],
+[["Информатика","401"],["Биология","310"],["Алгебра","214"],["Обществознание","112"],["Физкультура","Зал"]]];
+const HW={"Алгебра":"№ 245, 247 (а, в), выучить формулы","Русский язык":"Упр. 132, правило на стр. 64","Физика":"§ 18, вопросы 1–5","История":"Прочитать § 12, составить план","Английский":"Упр. 5 стр. 48, слова Unit 4","Литература":"Прочитать главы 3–4","Геометрия":"Задачи 51, 53, теорема","Биология":"§ 21, заполнить таблицу","Информатика":"Практическая работа 7","Химия":"§ 9, задачи 2–4","География":"Контурная карта, стр. 31","Обществознание":"Подготовить доклад (3 мин)"};
+const S={school:null,tab:"sch",day:Math.min(Math.max(new Date().getDay()-1,0),4),done:{},q:""};
+const app=document.getElementById("app");
+function login(){
+ const list=SCHOOLS.filter(s=>(s.n+s.p).toLowerCase().includes(S.q.toLowerCase()));
+ app.innerHTML=`<div class="scr"><h1>Дневник</h1><p class="sub">Выберите школу или портал</p>
+ <input id="q" placeholder="Поиск: authedu, Москва, Татарстан…" value="${S.q}">
+ <div id="l">${list.map((s,i)=>`<button class="school" data-i="${SCHOOLS.indexOf(s)}">${s.n}<small>${s.p} · ${s.a}</small></button>`).join("")||'<div class="empty">Ничего не найдено</div>'}</div>
+ <p class="note">Демо-версия: данные примерные, настоящий вход не выполняется.</p></div>`;
+ const q=document.getElementById("q");q.oninput=()=>{S.q=q.value;const p=q.selectionStart;login();const n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)};
+ document.querySelectorAll(".school").forEach(b=>b.onclick=()=>auth(SCHOOLS[b.dataset.i]));
+}
+function auth(s){
+ app.innerHTML=`<div class="scr"><h1>${s.n}</h1><p class="sub">${s.p}</p>
+ <button class="btn" id="go">Демо-режим</button>
+ <a class="btn ghost" href="https://${s.p}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Войти на сайте портала ↗</a>
+ <button class="btn ghost" id="mine">Мой дневник (свои данные)</button>
+ <button class="btn ghost" id="bk">Назад</button>
+ <p class="note">Вход через Госуслуги проходит на официальном сайте портала, оттуда эта страница не может забрать ваши данные. В «Моём дневнике» расписание и ДЗ вносятся вручную и хранятся на этом устройстве.</p></div>`;
+ document.getElementById("bk").onclick=login;
+ document.getElementById("mine").onclick=()=>{S.school=s;S.demo=false;main()};
+ document.getElementById("go").onclick=()=>{
+  app.innerHTML=`<div class="load scr"><div class="sp"></div><b>Запускаем демо…</b></div>`;
+  setTimeout(()=>{app.innerHTML=`<div class="load scr"><div class="sp"></div><b>Загружаем дневник…</b></div>`;
+   setTimeout(()=>{S.school=s;S.demo=true;main()},900)},900)};
+}
+let dir="inR";
+function main(){
+ app.innerHTML=`<div class="scr"><div class="top"><span>${S.school.n}${S.demo?" · демо":" · мои данные"}</span><button id="out">Выйти</button></div>
+ <h1>${S.tab=="sch"?"Расписание":"Домашка"}</h1>
+ <div class="days">${DAYS.map((d,i)=>`<button class="d ${i==S.day?"on":""}" data-i="${i}"><b>${d}</b><span>${dateOf(i)}</span></button>`).join("")}</div>
+ <div id="c"></div></div>
+ <nav><button data-t="sch" class="${S.tab=="sch"?"on":""}">Расписание</button><button data-t="hw" class="${S.tab=="hw"?"on":""}">Домашка</button></nav>`;
+ document.getElementById("out").onclick=()=>{S.school=null;login()};
+ document.querySelectorAll(".d").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;dir=i>=S.day?"inR":"inL";S.day=i;main2()});
+ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;main()});
+ fill();
+}
+function main2(){
+ document.querySelectorAll(".d").forEach((b,i)=>b.classList.toggle("on",i==S.day));
+ fill();
+}
+function dateOf(i){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)+i);return d.getDate()+"."+String(d.getMonth()+1).padStart(2,"0")}
+function fill(){fill0();if(!S.demo)addForm(document.getElementById("c"))}
+function fill0(){
+ const c=document.getElementById("c"),L=S.demo?SCH[S.day]:S.my.sch[S.day];
+ c.className=dir;c.style.animation="none";c.offsetWidth;c.style.animation="";
+ if(S.tab=="sch"){
+  c.innerHTML=L.map((l,i)=>`<div class="row" style="animation-delay:${i*50}ms"><div class="n">${i+1}</div><div class="t"><b>${l[0]}</b><small>каб. ${l[1]}</small></div><div class="tm">${TIMES[i]}</div>${S.demo?"":`<button class="x" data-i="${i}">×</button>`}</div>`).join("");
+ }else{
+  c.innerHTML=L.map((l,i)=>{const k=S.day+"-"+i;return `<div class="hw ${S.done[k]?"done":""}" data-k="${k}" style="animation-delay:${i*50}ms"><div class="box">${S.done[k]?"✓":""}</div><div class="tx"><b>${l[0]}</b><small>${(S.demo?HW[l[0]]:S.my.hw[k])||"Не задано"}</small></div></div>`}).join("");
+  c.querySelectorAll(".hw").forEach(h=>h.onclick=()=>{S.done[h.dataset.k]=!S.done[h.dataset.k];h.classList.toggle("done");h.querySelector(".box").textContent=S.done[h.dataset.k]?"✓":""});
+ }
+}
+function load(){try{return JSON.parse(localStorage.getItem("dn_my"))}catch(e){return null}}
+function save(){try{localStorage.setItem("dn_my",JSON.stringify(S.my))}catch(e){}}
+function addForm(c){
+ const L=S.my.sch[S.day];let h="";
+ if(S.tab=="sch")h=`<input id="a1" placeholder="Предмет"><input id="a2" placeholder="Кабинет"><button class="btn" id="ad">Добавить урок</button>`;
+ else h=L.length?`<select id="a1">${L.map((l,i)=>`<option value="${i}">${i+1}. ${l[0]}</option>`).join("")}</select><input id="a2" placeholder="Что задали"><button class="btn" id="ad">Сохранить ДЗ</button>`:`<div class="empty">Сначала добавьте уроки во вкладке «Расписание»</div>`;
+ c.insertAdjacentHTML("beforeend",`<div class="scr" style="margin-top:20px">${h}</div>`);
+ c.querySelectorAll(".x").forEach(x=>x.onclick=()=>{L.splice(+x.dataset.i,1);save();fill()});
+ const b=document.getElementById("ad");if(!b)return;
+ b.onclick=()=>{const v1=document.getElementById("a1").value.trim(),v2=document.getElementById("a2").value.trim();
+  if(S.tab=="sch"){if(!v1)return;L.push([v1,v2||"—"])}else{if(!v2)return;S.my.hw[S.day+"-"+v1]=v2}
+  save();fill()};
+}
+S.demo=true;S.my=load()||{sch:[[],[],[],[],[]],hw:{}};
+login();
+</script>
+</body>
+</html>
